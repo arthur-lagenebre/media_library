@@ -398,9 +398,9 @@ def audio_track_name(track):
 
 # Le nom d'une piste dit parfois ce que ses drapeaux taisent : "Français force" sur une piste dont flag-forced est absent, "English SDH" sur une piste qui ne se declare pas malentendante. La renommer d'après ses seuls drapeaux effacerait la dernière trace de l'information - on la remet donc là où elle appartient. {motif dans le nom: (drapeau lu par mkvmerge, propriété écrite par mkvpropedit)}
 # Le forcé : "forced" suivi de n'importe quoi (ForcedSubs), ou force/forcé/forcée... en fin de mot ou suivi de sub(s)/sdh, ce qui écarte Forces, Forcer, Forcément.
-# Une négation juste avant (non, not, un, no, pas, sans, collée ou séparée par espaces . - _) est capturée dans "neg" : cette occurrence-là n'annonce rien (voir name_says).
+# Pour les deux motifs, une négation juste avant (non, not, un, no, pas, sans, collée ou séparée par espaces . - _) est capturée dans "neg" : cette occurrence-là n'annonce rien (voir name_says).
 NAME_FLAGS = { re.compile(r"(?:(?<![^\W\d_])(?P<neg>non|not|un|no|pas|sans)[ ._-]*)?(?<![^\W\d_])forc(?:ed|(?:e|é|ee|ée|ees|ées|és)(?:(?![^\W\d_])|(?=subs?|sdh)))", re.IGNORECASE): ("forced_track", "flag-forced"),
-               re.compile(r"\b(?:sdh|malentendants?)\b", re.IGNORECASE): ("flag_hearing_impaired", "flag-hearing-impaired") }
+               re.compile(r"(?:(?<![^\W\d_])(?P<neg>non|not|un|no|pas|sans)[ ._-]*)?\b(?:sdh|malentendants?)\b", re.IGNORECASE): ("flag_hearing_impaired", "flag-hearing-impaired") }
 
 
 def name_says(motif, name):
