@@ -141,6 +141,35 @@ class TestDrapeauxDeduitsDuNom(unittest.TestCase):
         subs = self.subs(piste("subtitles", language="fre", track_name="Français complet"), piste("subtitles", language="eng", track_name="English full"))
         self.assertEqual(self.deduits(subs), {})
 
+    def test_nom_qui_annonce_un_force(self):
+        noms = ["French (Forced)", "Forcé", "Forc\u0065\u0301", "[forced]", "Forced_Subs", "forced.sdh", "Francais force", "FR - Force", "Forcée", "Forcés", "Forcées",
+                "FORCED", "Forced Narrative", "semi-forced", "Cannon forced", "ForcedSubs", "ForcedSigns", "ForcedFR", "ForceSDH", "Forcesubs", "VF_Forced", "French_Forced"]
+        for nom in noms:
+            with self.subTest(nom=nom):
+                self.assertIn(FORCE, self.deduits(self.subs(piste("subtitles", language="fre", track_name=nom))).get("s1", set()))
+
+    def test_nom_qui_nie_le_force_ne_pose_pas_le_drapeau(self):
+        # Régression : "\bforc[eé]" prenait la négation pour l'annonce, et une piste complète devenait "Forced".
+        noms = ["French [Non-forced]", "Non forcé", "Non-forcé", "Not forced", "Unforced", "Un-forced", "nonforced", "Non.forced", "Non - forced", "Non  forced",
+                "Non_forced", "No forced", "Pas forcé", "Sans forcé", "Complet (pas forcé)", "UnforcedSubs", "Forces spéciales", "Forcément", "Forc\u0065\u0301ment", "Forcer", "Forcing"]
+        for nom in noms:
+            with self.subTest(nom=nom):
+                subs = self.subs(piste("subtitles", language="fre", track_name=nom))
+                self.assertEqual(self.deduits(subs), {})
+                self.assertEqual(mkv.track_conflicts({"tracks": [piste("subtitles", language="fre", track_name=nom)]}, self.opts), [])
+
+    def test_nom_qui_annonce_un_malentendant(self):
+        for nom in ["English SDH", "Français malentendants", "FR (SDH)", "sdh", "Malentendant", "Canon SDH", "Non forcé SDH", "SDH (non SDH)", "Non SDH SDH"]:
+            with self.subTest(nom=nom):
+                self.assertEqual(self.deduits(self.subs(piste("subtitles", language="fre", track_name=nom))), {"s1": {SDH}})
+
+    def test_nom_qui_nie_le_malentendant_ne_pose_pas_le_drapeau(self):
+        # Régression : "Non SDH" recevait le drapeau malentendant, et une piste complète devenait "SDH".
+        for nom in ["Non SDH", "Non-SDH", "non_sdh", "Full (non SDH)", "No SDH", "Not SDH", "Sans SDH", "Pas malentendants", "Français non malentendants", "Français complet"]:
+            with self.subTest(nom=nom):
+                self.assertEqual(self.deduits(self.subs(piste("subtitles", language="fre", track_name=nom))), {})
+                self.assertEqual(mkv.track_conflicts({"tracks": [piste("subtitles", language="fre", track_name=nom)]}, self.opts), [])
+
     def test_no_flags_s_abstient(self):
         subs = self.subs(piste("subtitles", language="fre", track_name="Français forcé"))
         sans = mkv.Options(cover=False, date=False, stats=False, flags=False)
