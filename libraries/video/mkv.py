@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -396,7 +397,15 @@ def audio_track_name(track):
 
 
 # Le nom d'une piste dit parfois ce que ses drapeaux taisent : "Français force" sur une piste dont flag-forced est absent, "English SDH" sur une piste qui ne se declare pas malentendante. La renommer d'après ses seuls drapeaux effacerait la dernière trace de l'information - on la remet donc là où elle appartient. {motif dans le nom: (drapeau lu par mkvmerge, propriété écrite par mkvpropedit)}
-NAME_FLAGS = { re.compile(r"\bforc[eé]", re.IGNORECASE): ("forced_track", "flag-forced"), re.compile(r"\b(?:sdh|malentendants?)\b", re.IGNORECASE): ("flag_hearing_impaired", "flag-hearing-impaired") }
+# Le forcé : "forced" suivi de n'importe quoi (ForcedSubs), ou force/forcé/forcée... en fin de mot ou suivi de sub(s)/sdh, ce qui écarte Forces, Forcer, Forcément.
+# Une négation juste avant (non, not, un, no, pas, sans, collée ou séparée par espaces . - _) est capturée dans "neg" : cette occurrence-là n'annonce rien (voir name_says).
+NAME_FLAGS = { re.compile(r"(?:(?<![^\W\d_])(?P<neg>non|not|un|no|pas|sans)[ ._-]*)?(?<![^\W\d_])forc(?:ed|(?:e|é|ee|ée|ees|ées|és)(?:(?![^\W\d_])|(?=subs?|sdh)))", re.IGNORECASE): ("forced_track", "flag-forced"),
+               re.compile(r"\b(?:sdh|malentendants?)\b", re.IGNORECASE): ("flag_hearing_impaired", "flag-hearing-impaired") }
+
+
+def name_says(motif, name):
+    """Le nom annonce-t-il le drapeau ? Lu en NFC (un "é" décomposé vaut l'autre), et une occurrence niée ("Non forcé") ne compte pas."""
+    return any(m.groupdict().get("neg") is None for m in motif.finditer(unicodedata.normalize("NFC", name)))
 
 
 def flagged_from_name(subs, motif, cle):
@@ -408,7 +417,7 @@ def flagged_from_name(subs, motif, cle):
     langues = {lang(tr).lower()[:2] for _, tr in subs if tr.get("properties", {}).get(cle)}
     for sel, tr in subs:
         code = lang(tr).lower()[:2]
-        if code not in langues and motif.search(current_name(tr)):
+        if code not in langues and name_says(motif, current_name(tr)):
             retenus.add(sel)
             langues.add(code)
     return retenus
@@ -618,7 +627,7 @@ def track_conflicts(info, opts):
             for sel, tr, ajouts in cibles:
                 if cle in ajouts or tr.get("properties", {}).get(cle):
                     continue
-                if motif.search(current_name(tr)):
+                if name_says(motif, current_name(tr)):
                     cause = f"st {deja[0]} porte déjà le drapeau" if deja else "--no-flags"
                     raisons.append(f"st {sel} : le nom l'annonce ({current_name(tr)!r}) mais {cause} -> le nom serait effacé")
 
