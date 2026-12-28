@@ -159,7 +159,7 @@ class TestDrapeauxDeduitsDuNom(unittest.TestCase):
                 self.assertEqual(mkv.track_conflicts({"tracks": [piste("subtitles", language="fre", track_name=nom)]}, self.opts), [])
 
     def test_nom_qui_annonce_un_malentendant(self):
-        for nom in ["English SDH", "Français malentendants", "FR (SDH)", "sdh", "Malentendant", "Canon SDH", "Non forcé SDH"]:
+        for nom in ["English SDH", "Français malentendants", "FR (SDH)", "sdh", "Malentendant", "Canon SDH", "Non forcé SDH", "SDH (non SDH)", "Non SDH SDH"]:
             with self.subTest(nom=nom):
                 self.assertEqual(self.deduits(self.subs(piste("subtitles", language="fre", track_name=nom))), {"s1": {SDH}})
 
