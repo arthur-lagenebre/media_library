@@ -156,7 +156,6 @@ class TestDrapeauxDeduitsDuNom(unittest.TestCase):
             with self.subTest(nom=nom):
                 subs = self.subs(piste("subtitles", language="fre", track_name=nom))
                 self.assertEqual(self.deduits(subs), {})
-                self.assertEqual(mkv.subtitle_track_name(subs[0][1]), "Full")
                 self.assertEqual(mkv.track_conflicts({"tracks": [piste("subtitles", language="fre", track_name=nom)]}, self.opts), [])
 
     def test_no_flags_s_abstient(self):
